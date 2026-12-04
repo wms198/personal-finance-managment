@@ -1,0 +1,19 @@
+# Build output
+bin/
+obj/
+
+# Rider / JetBrains
+.idea/**/vcs.xml
+.idea/**/workspace.xml
+.idea/**/contentModel.xml
+.idea/**/projectSettingsUpdater.xml
+.idea/**/.idea.*.iml
+*.DotSettings.user
+
+# Visual Studio / VS Code
+.vs/
+.vscode/
+*.user
+
+# macOS
+.DS_Store
