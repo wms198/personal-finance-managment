@@ -1,5 +1,4 @@
 using System;
-using Accessibility;
 using MySqlConnector;
 namespace MauiLivecharts2;
 
@@ -20,22 +19,20 @@ public class DBtransaction
 {
     private static string connectionString = "Server=127.0.0.1;Database=accountBook;User=root;Password=;";
     private static MySqlConnection connection;
-    public static void Verbinden()
+    // Returns true when the MySQL database can be reached.
+    public static bool Verbinden()
     {
         try
         {
-            connection = new MySqlConnection(connectionString);
-            connection.Open();
+            using var testConnection = new MySqlConnection(connectionString);
+            testConnection.Open();
             Console.WriteLine("Verbindung erfolgreich!");
+            return true;
         }
         catch (Exception e)
         {
             Console.WriteLine(e);
-        }
-        finally
-        {
-            connection.Close();
-            Console.WriteLine("close");
+            return false;
         }
     }
 

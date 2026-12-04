@@ -18,7 +18,7 @@
             <Grid Margin="0, 120,0,0">
                 <VerticalStackLayout HorizontalOptions="Center">
                     <Image
-                        Source="me.heic"
+                        Source="me.png"
                         HeightRequest="170"
                         Aspect="AspectFit"
                         SemanticProperties.Description="profile pic" />
@@ -42,19 +42,20 @@
                                 VerticalOptions="End"
                                 Aspect="AspectFit"
                                 Clicked="ToggleIncomes"/>
-                    </HorizontalStackLayout> 
-                    <VerticalStackLayout HorizontalOptions="End">
-                        <ImageButton 
+                    </HorizontalStackLayout>
+                </VerticalStackLayout>
+                <!-- "Visualise me" button in the bottom-right corner of the header -->
+                <FlexLayout Direction="Row"
+                            HorizontalOptions="End"
+                            VerticalOptions="End">
+                    <VerticalStackLayout Padding="0,10,100,0">
+                        <ImageButton
                             Source="piechart.png"
                             HeightRequest="50"
-                            Margin="1200,0,0,0"
-                            CommandParameter="piechart"
-                            Command="{Binding }"
                             Clicked="OnPieChartButtonClicked"/>
-                        <Label Text="Visualise me"
-                               Margin="1200,0,0,0"/>
+                        <Label Text="Visualise me"/>
                     </VerticalStackLayout>
-                </VerticalStackLayout>
+                </FlexLayout>
             </Grid>
             <!-- Expense categories -->
             <HorizontalStackLayout  HorizontalOptions="Center" x:Name="ExpensesContainer" IsVisible="False">
@@ -202,7 +203,7 @@
                             IsGrouped="True"
                             ItemsSource="{Binding Transactions}">
                 <CollectionView.GroupHeaderTemplate>
-                    <DataTemplate x:DataType="{x:Type local:Transaction}">
+                    <DataTemplate x:DataType="{x:Type local:Grouped_list}">
                         
                         <HorizontalStackLayout HeightRequest="40">
                             <Label Text="{Binding Date, StringFormat='{0:dd-MM-yy}'}" 

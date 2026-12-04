@@ -4,7 +4,8 @@ using Microsoft.Extensions.Logging;
 namespace MauiLivecharts2;
 using Microsoft.Maui.Controls.Hosting;
 using Microsoft.Maui.Hosting;
-using SkiaSharp.Views.Maui.Controls.Hosting; 
+using SkiaSharp.Views.Maui.Controls.Hosting;
+using LiveChartsCore.SkiaSharpView.Maui;
 
 public static class MauiProgram
 {
@@ -13,8 +14,9 @@ public static class MauiProgram
      
         var builder = MauiApp.CreateBuilder();
         builder
-            .UseSkiaSharp(true) 
+            .UseSkiaSharp()
             .UseMauiApp<App>()
+            .UseLiveCharts()
             .ConfigureFonts(fonts =>
             {
                 fonts.AddFont("OpenSans-Regular.ttf", "OpenSansRegular");
