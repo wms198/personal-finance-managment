@@ -1,11 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Runtime.InteropServices.JavaScript;
 using System.Text;
 using System.Threading.Tasks;
-using CoreFoundation;
-using Intents;
 using MauiLivecharts2.Viewmodel;
 
 namespace MauiLivecharts2;
@@ -33,7 +30,6 @@ public partial class DetailPageExpenses : ContentPage
         this.isExpense = isExpense;
         _parent = parent;
         InitializeComponent();
-        DBtransaction.Verbinden();
         if (isExpense)
             Headline.Text = expenseHeadline;
         else
@@ -67,7 +63,11 @@ public partial class DetailPageExpenses : ContentPage
         Console.WriteLine($"Price: {preise.Text}");
         Console.WriteLine($"Category : {category}");
         Console.WriteLine($"ImageUrl : {category}.png");*/
-        Decimal value = Decimal.Parse(preise.Text);
+        if (!Decimal.TryParse(preise.Text, out Decimal value) || value <= 0)
+        {
+            await DisplayAlert("Invalid amount", "Please enter a number greater than 0.", "OK");
+            return;
+        }
         if (isExpense || _transaction?.Value < 0){
             value *= -1;
             explanation = explanationExpense;
@@ -77,7 +77,7 @@ public partial class DetailPageExpenses : ContentPage
         Console.WriteLine($"ImageUrl: {imageUrl}");
         if (_transaction == null)
         {
-            Transaction transaction = new Transaction(category, value, DatePicker.Date, imageUrl);
+            Transaction transaction = new Transaction(category, value, DatePicker.Date ?? DateTime.Today, imageUrl);
             DBtransaction.InsertTransaction(transaction);
             bool answer = await DisplayAlert($"{category}", "Do you want to add more?", "Yes", "No");
             Console.WriteLine("Answer: " + answer);
@@ -91,7 +91,7 @@ public partial class DetailPageExpenses : ContentPage
         else
         {
             _transaction.Value = value;
-            _transaction.Date = DatePicker.Date;
+            _transaction.Date = DatePicker.Date ?? DateTime.Today;
             DBtransaction.UpdateTransaction(_transaction);
             Navigation.PopToRootAsync();
         }

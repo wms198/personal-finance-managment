@@ -10,8 +10,18 @@ public partial class MainPage : ContentPage
     {
         InitializeComponent();
         BindingContext = vm;
-        DBtransaction.Verbinden();
         Update();
+    }
+
+    protected override async void OnAppearing()
+    {
+        base.OnAppearing();
+        if (!DBtransaction.Verbinden())
+        {
+            await DisplayAlert("Database not reachable",
+                "Could not connect to the MySQL database 'accountBook' on 127.0.0.1. " +
+                "Start MySQL and restart the app.", "OK");
+        }
     }
 
     private void ToggleIncomes(object? sender, EventArgs e)
@@ -50,6 +60,11 @@ public partial class MainPage : ContentPage
 
     private async void OnPieChartButtonClicked(object? sender, EventArgs e)
     {
+        if (!DBtransaction.Verbinden())
+        {
+            await DisplayAlert("Database not reachable", "Start MySQL to see the charts.", "OK");
+            return;
+        }
         bool isIncome = await DisplayAlert("", "Which Piechart do you want to see?", "Income", "Expenses");
         Debug.WriteLine("Answer: " + isIncome);
 

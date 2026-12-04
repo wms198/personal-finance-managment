@@ -19,7 +19,7 @@ Built with **.NET MAUI** (C#/XAML), **LiveCharts2**, and a local **MySQL** datab
 
 | Part | Technology |
 | --- | --- |
-| UI framework | [.NET MAUI](https://learn.microsoft.com/dotnet/maui/) on .NET 8 |
+| UI framework | [.NET MAUI](https://learn.microsoft.com/dotnet/maui/) on .NET 10 |
 | Charts | [LiveChartsCore.SkiaSharpView.Maui](https://livecharts.dev/) 2.0.0-rc2 |
 | MVVM helpers | [CommunityToolkit.Mvvm](https://learn.microsoft.com/dotnet/communitytoolkit/mvvm/) 8.2.2 |
 | Database | MySQL, accessed through [MySqlConnector](https://mysqlconnector.net/) 2.3.7 |
@@ -30,13 +30,13 @@ Target platforms: **macOS (Mac Catalyst)**, plus **Windows** when built on a Win
 
 ### Prerequisites
 
-- [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) with the MAUI workload:
+- [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) with the MAUI workload:
 
   ```bash
   dotnet workload install maui
   ```
 
-- On macOS: Xcode (required for Mac Catalyst builds)
+- On macOS: Xcode, with its license accepted (`sudo xcodebuild -license accept`)
 - A running MySQL server (for example via [XAMPP](https://www.apachefriends.org/), Homebrew, or Docker)
 
 ### 1. Set up the database
@@ -63,10 +63,10 @@ To use different connection settings, edit `connectionString` in [`MauiLivechart
 ```bash
 git clone https://github.com/wms198/personal-finance-managment.git
 cd personal-finance-managment/MauiLivecharts2
-dotnet build -t:Run -f net8.0-maccatalyst
+dotnet build -t:Run -f net10.0-maccatalyst
 ```
 
-On Windows, use `-f net8.0-windows10.0.19041.0` instead. You can also open `MauiLivecharts2.sln` in JetBrains Rider or Visual Studio and run it from there.
+On Windows, use `-f net10.0-windows10.0.19041.0` instead. You can also open `MauiLivecharts2.sln` in JetBrains Rider or Visual Studio and run it from there.
 
 ## How to use
 
