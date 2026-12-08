@@ -1,0 +1,20 @@
+services:
+  db:
+    build: ./docker
+    container_name: personal-finance-db
+    restart: unless-stopped
+    ports:
+      # Only reachable from this computer. Set MYSQL_PORT to use another port
+      # (then change the port in MauiLivecharts2/DBtransaction.cs to match).
+      - "127.0.0.1:${MYSQL_PORT:-3306}:3306"
+    volumes:
+      # Keeps your transactions when the container is stopped or rebuilt.
+      - db-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  db-data:
