@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Personal Finance Management: a .NET MAUI desktop app</title>
+<meta name="description" content="A desktop app for tracking income and expenses, with transactions grouped by day and interactive pie charts. Built with .NET MAUI, LiveCharts2 and MySQL.">
+<meta property="og:title" content="Personal Finance Management">
+<meta property="og:description" content="A desktop app for tracking income and expenses. Built with .NET MAUI, LiveCharts2 and MySQL.">
+<meta property="og:image" content="img/app-main.png">
+<link rel="icon" href="img/piechart.png">
+<style>
+  :root {
+    --bg: #faf8f5;
+    --surface: #ffffff;
+    --ink: #1d1b2e;
+    --muted: #5d5a6e;
+    --line: #e7e3dc;
+    --accent: #512bd4;
+    --accent-soft: #efeafd;
+    --income: #3f9b3a;
+    --income-soft: #e8f5e6;
+    --expense: #d9473b;
+    --expense-soft: #fceae8;
+    --radius: 16px;
+    --max: 1080px;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    color: var(--ink);
+    background: var(--bg);
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--accent); }
+  .wrap { max-width: var(--max); margin: 0 auto; padding: 0 24px; }
+
+  /* Nav */
+  nav { border-bottom: 1px solid var(--line); background: rgba(250,248,245,.85); backdrop-filter: blur(8px); position: sticky; top: 0; z-index: 10; }
+  nav .wrap { display: flex; align-items: center; justify-content: space-between; height: 60px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 650; text-decoration: none; color: var(--ink); }
+  .brand img { width: 26px; height: 26px; }
+  nav ul { display: flex; gap: 24px; list-style: none; margin: 0; padding: 0; font-size: 15px; }
+  nav ul a { color: var(--muted); text-decoration: none; }
+  nav ul a:hover { color: var(--ink); }
+
+  /* Hero */
+  .hero { display: grid; grid-template-columns: 1.05fr 1fr; gap: 56px; align-items: center; padding-top: 72px; padding-bottom: 80px; }
+  .eyebrow { display: inline-block; font-size: 13px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--accent); background: var(--accent-soft); padding: 5px 12px; border-radius: 999px; margin-bottom: 20px; }
+  h1 { font-size: clamp(36px, 5vw, 54px); line-height: 1.08; letter-spacing: -.02em; margin: 0 0 20px; }
+  h1 .pos { color: var(--income); }
+  h1 .neg { color: var(--expense); }
+  .lede { font-size: 19px; color: var(--muted); margin: 0 0 32px; max-width: 34ch; }
+  .actions { display: flex; flex-wrap: wrap; gap: 12px; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; padding: 12px 20px; border-radius: 10px; font-weight: 600; font-size: 15px; text-decoration: none; border: 1px solid transparent; transition: transform .15s ease, box-shadow .15s ease; }
+  .btn:hover { transform: translateY(-1px); }
+  .btn-primary { background: var(--ink); color: #fff; box-shadow: 0 4px 14px rgba(29,27,46,.18); }
+  .btn-ghost { background: var(--surface); color: var(--ink); border-color: var(--line); }
+  .btn svg { width: 18px; height: 18px; }
+  .stack-line { margin-top: 28px; font-size: 14px; color: var(--muted); }
+  .stack-line b { color: var(--ink); font-weight: 600; }
+
+  .shot { position: relative; }
+  .shot::before { content: ""; position: absolute; inset: 8% 0 -6% 10%; background: radial-gradient(closest-side, var(--accent-soft), transparent); z-index: -1; }
+  .shot img { width: 100%; height: auto; display: block; border-radius: 14px; box-shadow: 0 30px 60px -20px rgba(29,27,46,.35), 0 0 0 1px rgba(29,27,46,.06); }
+
+  /* Sections */
+  section { padding: 80px 0; border-top: 1px solid var(--line); }
+  .section-head { max-width: 640px; margin-bottom: 44px; }
+  h2 { font-size: clamp(28px, 3.4vw, 36px); letter-spacing: -.015em; line-height: 1.15; margin: 0 0 12px; }
+  .section-head p { color: var(--muted); font-size: 17px; margin: 0; }
+
+  /* Features */
+  .features { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 24px; }
+  .card .ico { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; margin-bottom: 16px; }
+  .card .ico svg { width: 22px; height: 22px; }
+  .card h3 { font-size: 17px; margin: 0 0 6px; }
+  .card p { margin: 0; color: var(--muted); font-size: 15px; }
+
+  /* Categories */
+  .cats { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .cat-group h3 { display: flex; align-items: center; gap: 10px; font-size: 16px; margin: 0 0 16px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; }
+  .chips { display: flex; flex-wrap: wrap; gap: 10px; }
+  .chip { display: flex; align-items: center; gap: 10px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 8px 14px 8px 8px; font-size: 15px; text-transform: capitalize; }
+  .chip img { width: 32px; height: 32px; }
+
+  /* Demo */
+  .demo { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 40px; }
+  .toggle { display: inline-flex; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 4px; margin-bottom: 24px; }
+  .toggle button { font: inherit; font-size: 14px; font-weight: 600; border: 0; background: transparent; color: var(--muted); padding: 8px 18px; border-radius: 7px; cursor: pointer; }
+  .toggle button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.1); }
+  .pie-wrap { display: grid; place-items: center; }
+  #pie { width: 100%; max-width: 320px; overflow: visible; }
+  #pie path { transition: transform .2s ease; transform-origin: 160px 160px; cursor: pointer; stroke: var(--surface); stroke-width: 3; }
+  #pie path:hover, #pie path.hl { transform: scale(1.04); }
+  .pie-total { font-size: 13px; fill: var(--muted); }
+  .pie-amount { font-size: 26px; font-weight: 700; fill: var(--ink); }
+  .legend { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .legend li { display: grid; grid-template-columns: 28px 1fr auto; align-items: center; gap: 12px; padding: 8px 10px; border-radius: 10px; cursor: default; }
+  .legend li:hover, .legend li.hl { background: var(--bg); }
+  .legend img { width: 28px; height: 28px; }
+  .legend .name { text-transform: capitalize; display: flex; align-items: center; gap: 8px; }
+  .legend .val { font-variant-numeric: tabular-nums; font-weight: 600; }
+  .note { font-size: 13px; color: var(--muted); margin-top: 16px; }
+
+  /* Tech */
+  .tech { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .tech > *, .hero > *, .demo > *, .cats > * { min-width: 0; }
+  .tech dl { margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: 14px 24px; }
+  .tech dt { color: var(--muted); font-size: 14px; }
+  .tech dd { margin: 0; font-weight: 600; }
+  .tech dd span { font-weight: 400; color: var(--muted); font-size: 14px; }
+  pre { margin: 0; background: #1d1b2e; color: #e9e6f5; border-radius: 12px; padding: 18px 20px; font-size: 13px; line-height: 1.7; overflow-x: auto; }
+  pre .c { color: #8c88a8; }
+  .card h3 + pre { margin-top: 12px; }
+  .callout { margin-top: 16px; font-size: 15px; color: var(--muted); }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .92em; }
+  p code { background: var(--accent-soft); color: var(--accent); padding: 1px 6px; border-radius: 5px; }
+
+  /* CTA + footer */
+  .cta { text-align: center; }
+  .cta p { color: var(--muted); font-size: 17px; max-width: 520px; margin: 0 auto 28px; }
+  .cta .actions { justify-content: center; }
+  footer { border-top: 1px solid var(--line); padding: 28px 0; font-size: 14px; color: var(--muted); }
+  footer .wrap { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+
+  @media (max-width: 900px) {
+    .hero, .demo, .tech, .cats { grid-template-columns: 1fr; }
+    .hero { padding-top: 48px; padding-bottom: 56px; gap: 40px; }
+    .features { grid-template-columns: 1fr 1fr; }
+    .demo { padding: 28px; }
+    nav ul { display: none; }
+  }
+  @media (max-width: 520px) {
+    .features { grid-template-columns: 1fr; }
+    section { padding: 56px 0; }
+    .tech dl { grid-template-columns: 1fr; gap: 2px; }
+    .tech dd { margin-bottom: 12px; }
+    .demo { padding: 20px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .btn, #pie path { transition: none; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <a class="brand" href="#top"><img src="img/piechart.png" alt="">Personal Finance</a>
+    <ul>
+      <li><a href="#features">Features</a></li>
+      <li><a href="#demo">Charts</a></li>
+      <li><a href="#tech">How it's built</a></li>
+      <li><a href="https://github.com/wms198/personal-finance-managment">GitHub</a></li>
+    </ul>
+  </div>
+</nav>
+
+<main id="top">
+  <div class="wrap hero">
+    <div>
+      <span class="eyebrow">Desktop app · .NET MAUI</span>
+      <h1>See where your money <span class="pos">comes from</span> and <span class="neg">goes</span>.</h1>
+      <p class="lede">A desktop app for tracking personal income and expenses. Log transactions by category, browse them day by day, and explore your spending with interactive pie charts.</p>
+      <div class="actions">
+        <a class="btn btn-primary" href="https://github.com/wms198/personal-finance-managment">
+          <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+          View the code
+        </a>
+        <a class="btn btn-ghost" href="#demo">Try the chart</a>
+      </div>
+      <p class="stack-line">Built with <b>C#</b>, <b>XAML</b>, <b>.NET MAUI</b>, <b>LiveCharts2</b> and <b>MySQL</b></p>
+    </div>
+    <div class="shot">
+      <img src="img/app-main.png" width="1200" height="1305" alt="The app's main page: a greeting, red minus and green plus buttons for adding expenses and income, a 'Visualise me' chart button, and a list of transactions grouped by date with incomes in green and expenses in red.">
+    </div>
+  </div>
+
+  <section id="features">
+    <div class="wrap">
+      <div class="section-head">
+        <h2>Everything you need to keep track</h2>
+        <p>Simple on purpose: add a transaction in a couple of clicks, then let the app sort and chart it for you.</p>
+      </div>
+      <div class="features">
+        <div class="card">
+          <div class="ico" style="background:var(--income-soft);color:var(--income)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></div>
+          <h3>Add income and expenses</h3>
+          <p>Pick a category, enter the amount, choose a date, done.</p>
+        </div>
+        <div class="card">
+          <div class="ico" style="background:var(--accent-soft);color:var(--accent)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9h18M8 2v4M16 2v4"/></svg></div>
+          <h3>Grouped by day</h3>
+          <p>Every transaction appears on the main page, newest day first. Incomes in green, expenses in red.</p>
+        </div>
+        <div class="card">
+          <div class="ico" style="background:#fff4dc;color:#b7791f"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg></div>
+          <h3>Edit and delete</h3>
+          <p>Fix an amount or date with the pencil, or remove a transaction with the bin.</p>
+        </div>
+        <div class="card">
+          <div class="ico" style="background:var(--expense-soft);color:var(--expense)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12A9 9 0 1112 3v9z"/><path d="M15 3.5A9 9 0 0120.5 9H15z"/></svg></div>
+          <h3>Pie charts</h3>
+          <p>See incomes or expenses broken down by category, and switch between them with one click.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <div class="section-head">
+        <h2>Ten categories, each with its own icon</h2>
+        <p>Every transaction belongs to a category, so the charts can show exactly where the money goes.</p>
+      </div>
+      <div class="cats">
+        <div class="cat-group">
+          <h3><span class="dot" style="background:var(--expense)"></span>Expenses</h3>
+          <div class="chips" id="chips-expense"></div>
+        </div>
+        <div class="cat-group">
+          <h3><span class="dot" style="background:var(--income)"></span>Income</h3>
+          <div class="chips" id="chips-income"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="demo">
+    <div class="wrap">
+      <div class="section-head">
+        <h2>The charts, right here in your browser</h2>
+        <p>The app draws its pie charts with LiveCharts2. This is a small web version of the same idea, so you can try it without installing anything.</p>
+      </div>
+      <div class="demo">
+        <div class="pie-wrap">
+          <svg id="pie" viewBox="0 0 320 320" role="img" aria-label="Pie chart of sample transactions by category"></svg>
+        </div>
+        <div>
+          <div class="toggle" role="group" aria-label="Chart type">
+            <button type="button" data-kind="expense" aria-pressed="true">Expenses</button>
+            <button type="button" data-kind="income" aria-pressed="false">Income</button>
+          </div>
+          <ul class="legend" id="legend"></ul>
+          <p class="note">Sample numbers for this demo only.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="tech">
+    <div class="wrap">
+      <div class="section-head">
+        <h2>How it's built</h2>
+        <p>A native desktop app written in C# and XAML, following the MVVM pattern, with data kept in MySQL.</p>
+      </div>
+      <div class="tech">
+        <div class="card">
+          <dl>
+            <dt>UI framework</dt><dd>.NET MAUI <span>on .NET 10</span></dd>
+            <dt>Language</dt><dd>C# and XAML</dd>
+            <dt>Charts</dt><dd>LiveCharts2 <span>(SkiaSharp)</span></dd>
+            <dt>Architecture</dt><dd>MVVM <span>with CommunityToolkit.Mvvm</span></dd>
+            <dt>Database</dt><dd>MySQL <span>via MySqlConnector</span></dd>
+            <dt>Runs on</dt><dd>macOS <span>(Mac Catalyst)</span> and Windows</dd>
+          </dl>
+        </div>
+        <div class="card">
+          <h3>One table, one simple rule</h3>
+          <pre><span class="c">-- positive = income, negative = expense</span>
+CREATE TABLE `transaction` (
+  id       INT AUTO_INCREMENT PRIMARY KEY,
+  category VARCHAR(50)    NOT NULL,
+  value    DECIMAL(10, 2) NOT NULL,
+  date     DATE           NOT NULL,
+  imageUrl VARCHAR(100)
+);</pre>
+          <p class="callout">Every transaction is one row. The sign of <code>value</code> decides whether it's income or an expense, which drives both the green/red colours in the list and which pie chart it lands in.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="cta">
+    <div class="wrap">
+      <h2>Take a look at the code</h2>
+      <p>The full source, setup steps and database script are on GitHub.</p>
+      <div class="actions">
+        <a class="btn btn-primary" href="https://github.com/wms198/personal-finance-managment">Open on GitHub</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>Personal Finance Management</span>
+    <span>Built by <a href="https://github.com/wms198">wms198</a></span>
+  </div>
+</footer>
+
+<script>
+  const CATS = {
+    expense: [
+      { name: "vegetable", value: 86.40,  color: "#6dbb63" },
+      { name: "fruit",     value: 54.20,  color: "#f0a33a" },
+      { name: "meat",      value: 112.75, color: "#d9473b" },
+      { name: "fish",      value: 300.00, color: "#4c8fd6" },
+      { name: "sundries",  value: 64.90,  color: "#9a7bd8" },
+      { name: "sports",    value: 45.00,  color: "#2fb5a8" },
+    ],
+    income: [
+      { name: "salary",    value: 2400.00, color: "#3f9b3a" },
+      { name: "financing", value: 180.00,  color: "#4c8fd6" },
+      { name: "rent",      value: 650.00,  color: "#f0a33a" },
+      { name: "bonus",     value: 500.00,  color: "#9a7bd8" },
+    ],
+  };
+
+  const fmt = n => n.toLocaleString("en", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+  function chips(kind) {
+    document.getElementById("chips-" + kind).innerHTML = CATS[kind]
+      .map(c => `<span class="chip"><img src="img/${c.name}.png" alt="">${c.name}</span>`).join("");
+  }
+  chips("expense");
+  chips("income");
+
+  const svg = document.getElementById("pie");
+  const legend = document.getElementById("legend");
+  const NS = "http://www.w3.org/2000/svg";
+  const cx = 160, cy = 160, r = 150, ir = 92;
+
+  function arc(a0, a1) {
+    const p = (rad, a) => [cx + rad * Math.cos(a), cy + rad * Math.sin(a)];
+    const large = a1 - a0 > Math.PI ? 1 : 0;
+    const [x0, y0] = p(r, a0), [x1, y1] = p(r, a1), [x2, y2] = p(ir, a1), [x3, y3] = p(ir, a0);
+    return `M${x0},${y0}A${r},${r} 0 ${large} 1 ${x1},${y1}L${x2},${y2}A${ir},${ir} 0 ${large} 0 ${x3},${y3}Z`;
+  }
+
+  function highlight(i, on) {
+    svg.querySelectorAll("path")[i]?.classList.toggle("hl", on);
+    legend.children[i]?.classList.toggle("hl", on);
+  }
+
+  function draw(kind) {
+    const data = CATS[kind];
+    const total = data.reduce((s, d) => s + d.value, 0);
+    svg.innerHTML = "";
+    let a = -Math.PI / 2;
+    data.forEach((d, i) => {
+      const a1 = a + (d.value / total) * Math.PI * 2;
+      const path = document.createElementNS(NS, "path");
+      path.setAttribute("d", arc(a, a1));
+      path.setAttribute("fill", d.color);
+      const t = document.createElementNS(NS, "title");
+      t.textContent = `${d.name}: ${fmt(d.value)} (${Math.round(d.value / total * 100)}%)`;
+      path.appendChild(t);
+      path.addEventListener("mouseenter", () => highlight(i, true));
+      path.addEventListener("mouseleave", () => highlight(i, false));
+      svg.appendChild(path);
+      a = a1;
+    });
+    const label = (cls, y, text) => {
+      const el = document.createElementNS(NS, "text");
+      el.setAttribute("x", cx); el.setAttribute("y", y);
+      el.setAttribute("text-anchor", "middle"); el.setAttribute("class", cls);
+      el.textContent = text; svg.appendChild(el);
+    };
+    label("pie-total", 150, kind === "expense" ? "Total spent" : "Total earned");
+    label("pie-amount", 182, fmt(total));
+
+    const sign = kind === "expense" ? "−" : "+";
+    const col = kind === "expense" ? "var(--expense)" : "var(--income)";
+    legend.innerHTML = data.map(d => `
+      <li><img src="img/${d.name}.png" alt="">
+        <span class="name"><span class="dot" style="background:${d.color}"></span>${d.name}</span>
+        <span class="val" style="color:${col}">${sign}${fmt(d.value)}</span></li>`).join("");
+    [...legend.children].forEach((li, i) => {
+      li.addEventListener("mouseenter", () => highlight(i, true));
+      li.addEventListener("mouseleave", () => highlight(i, false));
+    });
+  }
+
+  document.querySelectorAll(".toggle button").forEach(b => b.addEventListener("click", () => {
+    document.querySelectorAll(".toggle button").forEach(x => x.setAttribute("aria-pressed", x === b));
+    draw(b.dataset.kind);
+  }));
+  draw("expense");
+</script>
+</body>
+</html>
