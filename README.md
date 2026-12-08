@@ -37,11 +37,31 @@ Target platforms: **macOS (Mac Catalyst)**, plus **Windows** when built on a Win
   ```
 
 - On macOS: Xcode, with its license accepted (`sudo xcodebuild -license accept`)
-- A running MySQL server (for example via [XAMPP](https://www.apachefriends.org/), Homebrew, or Docker)
+- [Docker Desktop](https://www.docker.com/products/docker-desktop/) to run the database (or your own MySQL server, see below)
 
 ### 1. Set up the database
 
-The app connects to a database called `accountBook` on `127.0.0.1` as user `root` with an empty password. Create the database and the `transaction` table:
+The app connects to a database called `accountBook` on `127.0.0.1` as user `root` with an empty password.
+
+#### With Docker (recommended)
+
+From the repository folder, start the database:
+
+```bash
+docker compose up -d
+```
+
+This builds a MySQL 8.4 container from [`docker/Dockerfile`](docker/Dockerfile), creates the `accountBook` database and the `transaction` table, and listens on `127.0.0.1:3306`. Your transactions are kept in a Docker volume, so they survive restarts.
+
+- Stop it: `docker compose stop`
+- Start it again: `docker compose start`
+- Delete it **and all its data**: `docker compose down -v`
+
+If something else already uses port 3306 (for example a MySQL installed with Homebrew), stop that first, or run `MYSQL_PORT=3307 docker compose up -d` and change the port in `connectionString` in [`MauiLivecharts2/DBtransaction.cs`](MauiLivecharts2/DBtransaction.cs) to match (`Server=127.0.0.1;Port=3307;...`).
+
+#### With your own MySQL server
+
+Create the database and the `transaction` table:
 
 ```sql
 CREATE DATABASE accountBook;
